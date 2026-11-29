@@ -2,10 +2,11 @@ from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 import frappe
-from erpnext.utilities.product import get_price
 from frappe import _
 from frappe.utils import cint, flt
 from frappe.utils.caching import http_cache, redis_cache
+
+from ..catalog import get_catalog_item_price, get_catalog_warehouse
 
 
 MAX_PAGE_LENGTH = 50
@@ -18,17 +19,8 @@ def _comma_separated_to_list(value: str | None) -> list[str]:
 	return [item.strip() for item in value.split(",") if item.strip()]
 
 
-def _build_base_query():
-	"""
-	Query for Availability: projected_qty = actual_qty - reserved_qty | Planned | Requested | Ordered
-	# actual_qty = All Items at Warehouse
-	# reserved_qty = Sum of Items in Sales Orders(Not Draft) and Stock Reservation
-	# projected_qty = actual_qty - reserved_qty
-	# reserved_stock = Sum of Items in StockReservation
-
-	# FIXME: Dont Show POS Reserved Stock! is like a Virtual Field?
-	# TODO: Show BackOrder Products?(For future sales or pre-orders)
-	"""
+def _build_available_items_query():
+	"""Select enabled SKUs with available stock in the catalog warehouse."""
 	return """
 		SELECT
 			item.item_code,
@@ -58,7 +50,6 @@ def _build_base_query():
 
 def _build_price_summary(variants: list[dict]) -> dict | None:
 	prices = []
-	first_price = None
 
 	for variant in variants:
 		price = variant.get("price") or {}
@@ -66,9 +57,6 @@ def _build_price_summary(variants: list[dict]) -> dict | None:
 
 		if price_list_rate is None:
 			continue
-
-		if first_price is None:
-			first_price = price
 
 		prices.append(flt(price_list_rate))
 
@@ -83,11 +71,6 @@ def _build_price_summary(variants: list[dict]) -> dict | None:
 		"min_price": min_price,
 		"max_price": max_price,
 	}
-
-
-def _get_catalog_warehouse() -> str | None:
-	company = frappe.get_single_value("Global Defaults", "default_company")
-	return frappe.get_value("Company", company, "default_warehouse") if company else None
 
 
 def _group_items_by_template(items: list[dict]) -> list[dict]:
@@ -155,11 +138,11 @@ def get_items(sale: bool = False, item_group: str = '', attributes: str = '', st
 	item_groups = _comma_separated_to_list(item_group)
 	attribute_filters = frappe.parse_json(attributes) if attributes else {}
 
-	warehouse = _get_catalog_warehouse()
+	warehouse = get_catalog_warehouse()
 	if not warehouse:
 		return []
 
-	query = _build_base_query()
+	query = _build_available_items_query()
 	params = {"start": start, "limit": limit, "warehouse": warehouse}
 
 	for index, (attribute, values) in enumerate(attribute_filters.items()):
@@ -238,62 +221,40 @@ def get_items(sale: bool = False, item_group: str = '', attributes: str = '', st
 	)
 
 	for item in items:
-		item.price = _get_item_price(item.item_code)
+		item.price = get_catalog_item_price(item.item_code)
 		item.attributes = frappe.parse_json(item.attributes)
 
 	return _group_items_by_template(items)
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def get_items_from_template(item_code: str):
+def get_item_detail(item_code: str):
 	"""
-	Get the template for a variant item and all available variants.
+	Get an exact Item SKU or the available variants of an Item template.
 
 	Parameters:
-		item_code (str): Variant item code used to resolve the template.
+		item_code (str): Exact Item SKU or Item template code.
 
 	Returns:
-		Template item with available variants.
+		Item detail with the matching available SKUs.
 	"""
-	warehouse = _get_catalog_warehouse()
+	warehouse = get_catalog_warehouse()
 	if not warehouse:
 		return []
 
-	items = frappe.db.sql("""
-		SELECT
-			item.item_code,
-			item.item_name,
-			item.image,
-			item.item_group,
-			item.variant_of,
-			template.item_name as template_item_name,
-			(bin.actual_qty - bin.reserved_stock) as actual_qty,
-			COALESCE(
-				(
-					SELECT JSON_OBJECTAGG(va.attribute, JSON_OBJECT('value', va.attribute_value, 'abbr', av.abbr))
-					FROM `tabItem Variant Attribute` AS va
-					JOIN `tabItem Attribute Value` AS av
-						ON av.parent = va.attribute AND av.attribute_value = va.attribute_value
-					WHERE va.parent = item.name
-				),
-				JSON_OBJECT()
-			) as attributes
-		FROM `tabBin` AS bin
-		JOIN `tabItem` AS item ON item.item_code = bin.item_code
-		LEFT JOIN `tabItem` AS template ON template.name = item.variant_of
-		WHERE
-			(item.item_code = %(item_code)s OR item.variant_of = %(item_code)s)
-			AND (bin.actual_qty - bin.reserved_stock) > 0
-			AND bin.warehouse = %(warehouse)s
-			AND item.disabled = 0 AND COALESCE(template.disabled, 0) = 0
-		ORDER BY item.creation ASC, item.name ASC
-	""", {"item_code": item_code, "warehouse": warehouse}, as_dict=True)
+	items = frappe.db.sql(
+		_build_available_items_query() + """
+			AND (item.item_code = %(item_code)s OR item.variant_of = %(item_code)s)
+			ORDER BY item.creation ASC, item.name ASC
+		""",
+		{"item_code": item_code, "warehouse": warehouse},
+		as_dict=True,
+	)
 
 	if not items:
 		return []
 
 	images = _get_item_images(list({item_code, *(item.item_code for item in items)}))
-	prices = []
 	product = {
 		"item_code": item_code,
 		"item_name": items[0].pop("template_item_name", None),
@@ -306,45 +267,14 @@ def get_items_from_template(item_code: str):
 
 	for item in items:
 		item.images = images[item.item_code]
-		item.price = _get_item_price(item.item_code)
+		item.price = get_catalog_item_price(item.item_code)
 		item.attributes = frappe.parse_json(item.attributes)
-
-		if item.price.get("price_list_rate") is not None:
-			prices.append(flt(item.price.get("price_list_rate")))
 
 		product["variants"].append(item)
 
-	if prices:
-		min_price = min(prices)
-		max_price = max(prices)
-		product["price_summary"] = {
-			"type": "single" if min_price == max_price else "range",
-			"min_price": min_price,
-			"max_price": max_price,
-		}
+	product["price_summary"] = _build_price_summary(product["variants"])
 
 	return product
-
-
-@redis_cache(ttl=120)
-def _get_item_price(item_code):
-	price = get_price(
-		item_code=item_code,
-		price_list=frappe.get_single_value('Selling Settings', 'selling_price_list'),
-		customer_group='',
-		company=frappe.get_single_value('Global Defaults', 'default_company')
-	) or {}
-
-	if price.get('formatted_discount_rate'):
-		# When 'Formatted Discount Rate' is Set, other fields are empty so auto-calculated here!
-		price.mrp = float(price.formatted_mrp.replace('$', '').strip())
-		price.discount_rate = float(price.formatted_discount_rate.replace('$', '').strip())
-		price.discount_percent = round((price.discount_rate / price.mrp) * 100, 2)
-
-	if price.get('discount_percent'):  # If there is any discount. FIXME: As Fallback?
-		price.formatted_discount_percent = f"{price.discount_percent:.0f}%"
-
-	return price
 
 
 def _get_item_images(item_codes: list[str]) -> dict[str, list[dict[str, str]]]:

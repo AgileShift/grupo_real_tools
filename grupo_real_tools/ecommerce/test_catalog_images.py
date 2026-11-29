@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import frappe
 
-from grupo_real_tools.ecommerce.api.item import _get_item_images, get_items_from_template
+from grupo_real_tools.ecommerce.api.item import _get_item_images, get_item_detail
 
 
 class TestCatalogImages(TestCase):
@@ -32,10 +32,10 @@ class TestCatalogImages(TestCase):
 		self.assertEqual(_get_item_images([]), {})
 		get_all.assert_not_called()
 
-	@patch("grupo_real_tools.ecommerce.api.item._get_item_price", return_value={"price_list_rate": 10})
+	@patch("grupo_real_tools.ecommerce.api.item.get_catalog_item_price", return_value={"price_list_rate": 10})
 	@patch("grupo_real_tools.ecommerce.api.item._get_item_images")
 	@patch("grupo_real_tools.ecommerce.api.item.frappe.db.sql")
-	@patch("grupo_real_tools.ecommerce.api.item._get_catalog_warehouse", return_value="Test warehouse")
+	@patch("grupo_real_tools.ecommerce.api.item.get_catalog_warehouse", return_value="Test warehouse")
 	def test_detail_keeps_parent_and_variant_images_separate(self, _warehouse, sql, get_images, _price):
 		sql.return_value = [
 			frappe._dict(item_code="V1", template_item_name="Product", image="/files/main.jpg",
@@ -48,7 +48,7 @@ class TestCatalogImages(TestCase):
 			"V1": [{"url": "/files/v1.png"}],
 			"V2": [],
 		}
-		result = get_items_from_template("PARENT")
+		result = get_item_detail("PARENT")
 		self.assertEqual(result["image"], "/files/main.jpg")
 		self.assertEqual(result["images"], [{"url": "/files/parent.jpg"}])
 		self.assertEqual(result["variants"][0].images, [{"url": "/files/v1.png"}])

@@ -4,14 +4,16 @@ from unittest.mock import MagicMock, patch
 
 import frappe
 
-from grupo_real_tools.ecommerce.api import item, item_attribute, item_group
+from grupo_real_tools.ecommerce.api import item, item_attribute, item_group, product_bundle
 
 
 class TestEcommerceApi(TestCase):
 	def test_public_methods_are_guest_get_endpoints(self):
 		methods = (
 			item.get_items,
-			item.get_items_from_template,
+			item.get_item_detail,
+			product_bundle.get_product_bundles,
+			product_bundle.get_product_bundle,
 			item_group.get_item_groups,
 			item_attribute.get_item_attributes,
 		)
@@ -22,7 +24,7 @@ class TestEcommerceApi(TestCase):
 			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[method], ["GET"])
 
 	@patch("grupo_real_tools.ecommerce.api.item.frappe.db.sql", return_value=[])
-	@patch("grupo_real_tools.ecommerce.api.item._get_catalog_warehouse", return_value="Test Warehouse")
+	@patch("grupo_real_tools.ecommerce.api.item.get_catalog_warehouse", return_value="Test Warehouse")
 	def test_item_list_uses_bounded_stable_pagination(self, _warehouse, sql):
 		self.assertEqual(unwrap(item.get_items)(start=20, limit=10), [])
 

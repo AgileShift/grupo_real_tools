@@ -4,25 +4,25 @@ from urllib.parse import unquote, urlsplit
 import frappe
 from frappe import _
 
-from .item import _get_catalog_warehouse, _get_item_price
+from ..catalog import get_catalog_item_price, get_catalog_warehouse
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def get_bundles():
+def get_product_bundles():
 	"""Return in-stock storefront bundles and their component quantities."""
-	return _get_storefront_bundles()
+	return _get_available_product_bundles()
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def get_bundle(item_code: str):
+def get_product_bundle(item_code: str):
 	"""Return one in-stock storefront bundle with its component details."""
 	template = frappe.db.get_value("Item", item_code, "variant_of") if item_code else None
-	bundles = _get_storefront_bundles(item_code, template) if item_code else []
+	bundles = _get_available_product_bundles(item_code, template) if item_code else []
 	bundle = next((row for row in bundles if row.item_code == item_code), None)
 	if not bundle:
 		frappe.throw(_("Bundle not found."), frappe.DoesNotExistError)
 
-	bundle.price = _get_item_price(bundle.item_code)
+	bundle.price = get_catalog_item_price(bundle.item_code)
 	bundle.variants = [
 		{"item_code": row.item_code, "item_name": row.item_name, "attributes": row.attributes}
 		for row in bundles
@@ -38,7 +38,7 @@ def get_bundle(item_code: str):
 		piece["image"] = _public_component_image(item.image)
 		piece["has_product_page"] = bool(item.is_stock_item and item.is_sales_item and not item.disabled)
 		piece["unit_price"] = (
-			_get_item_price(item.name).get("price_list_rate") if item.is_sales_item and not item.disabled else None
+			get_catalog_item_price(item.name).get("price_list_rate") if item.is_sales_item and not item.disabled else None
 		)
 
 	return bundle
@@ -59,37 +59,38 @@ def _public_component_image(image: str | None) -> str | None:
 	return None
 
 
-def _get_storefront_bundles(item_code: str | None = None, template: str | None = None):
-	warehouse = _get_catalog_warehouse()
+def _get_available_product_bundles(item_code: str | None = None, template: str | None = None):
+	warehouse = get_catalog_warehouse()
 	if not warehouse:
 		return []
 
-	parent_filter = ""
+	bundle_item_filter = ""
 	if template:
-		parent_filter = "AND parent.variant_of = %(template)s"
+		bundle_item_filter = "AND bundle_item.variant_of = %(template)s"
 	elif item_code is not None:
-		parent_filter = "AND parent.name = %(item_code)s"
+		bundle_item_filter = "AND bundle_item.name = %(item_code)s"
 	bundles = frappe.db.sql(f"""
 		WITH components AS (
 			SELECT
-				parent.name AS item_code,
-				piece.name AS component_code,
-				piece.item_name AS component_name,
-				piece.item_group,
-				piece.is_stock_item,
+				bundle_item.name AS item_code,
+				component_item.name AS component_code,
+				component_item.item_name AS component_name,
+				component_item.item_group,
+				component_item.is_stock_item,
 				SUM(line.qty) AS qty_per_bundle,
-				MAX(piece.disabled OR COALESCE(piece_template.disabled, 0)) AS is_disabled,
-				MAX(piece.is_stock_item = 1 AND COALESCE(line.uom, '') NOT IN ('', piece.stock_uom))
+				MAX(component_item.disabled OR COALESCE(component_template.disabled, 0)) AS is_disabled,
+				MAX(component_item.is_stock_item = 1 AND COALESCE(line.uom, '') NOT IN ('', component_item.stock_uom))
 					AS requires_conversion
-			FROM `tabItem` AS parent
+			FROM `tabItem` AS bundle_item
 			JOIN `tabProduct Bundle` AS bundle
-				ON bundle.new_item_code = parent.name AND bundle.disabled = 0
+				ON bundle.new_item_code = bundle_item.name AND bundle.disabled = 0
 			JOIN `tabProduct Bundle Item` AS line ON line.parent = bundle.name
-			JOIN `tabItem` AS piece ON piece.name = line.item_code
-			LEFT JOIN `tabItem` AS piece_template ON piece_template.name = piece.variant_of
-			WHERE parent.disabled = 0
-				{parent_filter}
-			GROUP BY parent.name, piece.name, piece.item_name, piece.item_group, piece.is_stock_item
+			JOIN `tabItem` AS component_item ON component_item.name = line.item_code
+			LEFT JOIN `tabItem` AS component_template ON component_template.name = component_item.variant_of
+			WHERE bundle_item.disabled = 0
+				{bundle_item_filter}
+			GROUP BY bundle_item.name, component_item.name, component_item.item_name,
+				component_item.item_group, component_item.is_stock_item
 		),
 		availability AS (
 			SELECT
@@ -113,31 +114,35 @@ def _get_storefront_bundles(item_code: str | None = None, template: str | None =
 			HAVING MAX(component.requires_conversion) = 0 AND MAX(component.is_disabled) = 0
 		)
 		SELECT
-			parent.item_code,
-			parent.item_name,
-			parent.image,
-			parent.variant_of,
-			template.item_name AS template_item_name,
+			bundle_item.item_code,
+			bundle_item.item_name,
+			bundle_item.image,
+			bundle_item.variant_of,
+			bundle_template.item_name AS template_item_name,
 			(
-				SELECT JSON_OBJECTAGG(va.attribute, JSON_OBJECT('value', va.attribute_value, 'abbr', av.abbr))
-				FROM `tabItem Variant Attribute` AS va
-				LEFT JOIN `tabItem Attribute Value` AS av
-					ON av.parent = va.attribute AND av.attribute_value = va.attribute_value
-				WHERE va.parent = parent.name
+				SELECT JSON_OBJECTAGG(
+					variant_attribute.attribute,
+					JSON_OBJECT('value', variant_attribute.attribute_value, 'abbr', attribute_value.abbr)
+				)
+				FROM `tabItem Variant Attribute` AS variant_attribute
+				LEFT JOIN `tabItem Attribute Value` AS attribute_value
+					ON attribute_value.parent = variant_attribute.attribute
+					AND attribute_value.attribute_value = variant_attribute.attribute_value
+				WHERE variant_attribute.parent = bundle_item.name
 			) AS attributes,
 			availability.actual_qty,
 			availability.components
 		FROM availability
-		JOIN `tabItem` AS parent ON parent.name = availability.item_code
-		LEFT JOIN `tabItem` AS template ON template.name = parent.variant_of
-		WHERE availability.actual_qty > 0 AND COALESCE(template.disabled, 0) = 0
-		ORDER BY parent.creation DESC, parent.name DESC
+		JOIN `tabItem` AS bundle_item ON bundle_item.name = availability.item_code
+		LEFT JOIN `tabItem` AS bundle_template ON bundle_template.name = bundle_item.variant_of
+		WHERE availability.actual_qty > 0 AND COALESCE(bundle_template.disabled, 0) = 0
+		ORDER BY bundle_item.creation DESC, bundle_item.name DESC
 	""", {"warehouse": warehouse, "item_code": item_code, "template": template}, as_dict=True)
 
 	for bundle in bundles:
 		bundle.components = frappe.parse_json(bundle.components)
 		bundle.attributes = frappe.parse_json(bundle.attributes) if bundle.attributes else {}
 		if item_code is None:
-			bundle.price = _get_item_price(bundle.item_code)
+			bundle.price = get_catalog_item_price(bundle.item_code)
 
 	return bundles
