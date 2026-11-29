@@ -15,34 +15,35 @@ def get_product_bundles():
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def get_product_bundle(item_code: str):
-	"""Return one in-stock storefront bundle with its component details."""
+	"""Return the requested bundle and full details for its available siblings."""
 	template = frappe.db.get_value("Item", item_code, "variant_of") if item_code else None
 	bundles = _get_available_product_bundles(item_code, template) if item_code else []
 	bundle = next((row for row in bundles if row.item_code == item_code), None)
 	if not bundle:
 		frappe.throw(_("Bundle not found."), frappe.DoesNotExistError)
 
-	bundle.price = get_catalog_item_price(bundle.item_code)
-	bundle.variants = [
-		{"item_code": row.item_code, "item_name": row.item_name, "attributes": row.attributes}
-		for row in bundles
-	] if template else []
+	component_codes = sorted({piece["item_code"] for row in bundles for piece in row.components})
 	items = frappe.get_all(
 		"Item",
-		filters={"name": ["in", [piece["item_code"] for piece in bundle.components]]},
+		filters={"name": ["in", component_codes]},
 		fields=["name", "image", "disabled", "is_sales_item", "is_stock_item", "variant_of"],
 	)
-	items_by_code = {item.name: item for item in items}
-	for piece in bundle.components:
-		item = items_by_code[piece["item_code"]]
-		piece["image"] = _public_component_image(item.image)
-		piece["variant_of"] = item.variant_of or None
-		piece["has_product_page"] = bool(item.is_stock_item and item.is_sales_item and not item.disabled)
-		piece["unit_price"] = (
-			get_catalog_item_price(item.name).get("price_list_rate") if item.is_sales_item and not item.disabled else None
-		)
+	component_details = {}
+	for item in items:
+		sellable = item.is_sales_item and not item.disabled
+		component_details[item.name] = {
+			"image": _public_component_image(item.image),
+			"variant_of": item.variant_of or None,
+			"has_product_page": bool(item.is_stock_item and sellable),
+			"unit_price": get_catalog_item_price(item.name).get("price_list_rate") if sellable else None,
+		}
 
-	return bundle
+	for row in bundles:
+		row.price = get_catalog_item_price(row.item_code)
+		for piece in row.components:
+			piece.update(component_details[piece["item_code"]])
+
+	return frappe._dict({**bundle, "variants": bundles if template else []})
 
 
 def _public_component_image(image: str | None) -> str | None:

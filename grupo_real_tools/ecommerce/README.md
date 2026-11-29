@@ -53,4 +53,6 @@ Run the Ecommerce tests through the repository's Frappe/Bench environment. Synta
 pricing, category descendants or response contracts against ERPNext.
 
 Bundle rows include `variant_of`, `template_item_name`, and variant `attributes`. Detail requests use the exact
-sellable SKU and return its in-stock sibling bundle choices in `variants`. Each sibling has its own Product Bundle.
+sellable SKU and return the full family of available variants in `variants`, including the requested SKU. Every
+entry includes its price, stock, image and component details. Non-variant bundles return an empty `variants` list.
+The detail batches component metadata across the entire family.
