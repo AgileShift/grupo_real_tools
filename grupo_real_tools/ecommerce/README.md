@@ -26,12 +26,15 @@ Listing and detail return variant `attributes` keyed by the exact ERPNext attrib
 Values within one attribute are alternatives. Different attributes must match the same variant before pagination.
 For `Color`, the listing matches the item or template name only when the variant has no Color row.
 Pass comma-separated Item Group names in `item_group` to include those groups and their descendants.
+The regular listing and detail require positive available stock in the catalog warehouse. A disabled Item is omitted
+and a disabled Item template hides all of its variants.
 
-`get_bundles` lists active Product Bundles whose enabled parent Item belongs to `Combos`. It returns the parent
+`get_bundles` lists active Product Bundles across Item Groups. It returns the enabled parent
 Item's code, name, image and catalog price, plus the included components and the number of complete bundles
 available in the catalog warehouse. Stock uses `actual_qty - reserved_stock`. Non-stock components do not limit
 availability. Each component includes its own Item Group so the bundle catalog can filter by included categories.
-Bundles with no stock components or with stock components requiring unit conversion are omitted.
+Bundles with a disabled parent Item, parent Item template, required component, or component template are omitted.
+Bundles with no stock components or with stock components requiring unit conversion are also omitted.
 
 `get_bundle` looks up the exact parent Item code under the same publication, pricing and stock rules.
 Each component also includes its main Item image when it is a public `/files/` path or an Imgur HTTPS URL.

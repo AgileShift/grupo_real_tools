@@ -52,6 +52,7 @@ def _build_base_query():
 		JOIN `tabItem` AS item ON item.item_code = bin.item_code
 		LEFT JOIN `tabItem` AS template ON template.name = item.variant_of
 		WHERE (bin.actual_qty - bin.reserved_stock) > 0 AND bin.warehouse = %(warehouse)s
+			AND item.disabled = 0 AND COALESCE(template.disabled, 0) = 0
 	"""
 
 
@@ -284,6 +285,7 @@ def get_items_from_template(item_code: str):
 			(item.item_code = %(item_code)s OR item.variant_of = %(item_code)s)
 			AND (bin.actual_qty - bin.reserved_stock) > 0
 			AND bin.warehouse = %(warehouse)s
+			AND item.disabled = 0 AND COALESCE(template.disabled, 0) = 0
 		ORDER BY item.creation ASC, item.name ASC
 	""", {"item_code": item_code, "warehouse": warehouse}, as_dict=True)
 

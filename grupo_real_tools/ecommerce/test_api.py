@@ -1,3 +1,4 @@
+from inspect import unwrap
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
@@ -23,10 +24,11 @@ class TestEcommerceApi(TestCase):
 	@patch("grupo_real_tools.ecommerce.api.item.frappe.db.sql", return_value=[])
 	@patch("grupo_real_tools.ecommerce.api.item._get_catalog_warehouse", return_value="Test Warehouse")
 	def test_item_list_uses_bounded_stable_pagination(self, _warehouse, sql):
-		self.assertEqual(item.get_items(start=20, limit=10), [])
+		self.assertEqual(unwrap(item.get_items)(start=20, limit=10), [])
 
 		query, parameters = sql.call_args.args[:2]
-		self.assertIn("ORDER BY item.creation DESC, item.name DESC", query)
+		self.assertIn("order by item.creation desc, item.name desc", query.lower())
+		self.assertIn("item.disabled = 0 AND COALESCE(template.disabled, 0) = 0", query)
 		self.assertEqual(parameters["start"], 20)
 		self.assertEqual(parameters["limit"], 10)
 		self.assertEqual(parameters["warehouse"], "Test Warehouse")

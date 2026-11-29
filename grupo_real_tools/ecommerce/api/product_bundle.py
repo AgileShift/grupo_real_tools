@@ -78,6 +78,7 @@ def _get_storefront_bundles(item_code: str | None = None, template: str | None =
 				piece.item_group,
 				piece.is_stock_item,
 				SUM(line.qty) AS qty_per_bundle,
+				MAX(piece.disabled OR COALESCE(piece_template.disabled, 0)) AS is_disabled,
 				MAX(piece.is_stock_item = 1 AND COALESCE(line.uom, '') NOT IN ('', piece.stock_uom))
 					AS requires_conversion
 			FROM `tabItem` AS parent
@@ -85,7 +86,8 @@ def _get_storefront_bundles(item_code: str | None = None, template: str | None =
 				ON bundle.new_item_code = parent.name AND bundle.disabled = 0
 			JOIN `tabProduct Bundle Item` AS line ON line.parent = bundle.name
 			JOIN `tabItem` AS piece ON piece.name = line.item_code
-			WHERE parent.item_group = %(item_group)s AND parent.disabled = 0
+			LEFT JOIN `tabItem` AS piece_template ON piece_template.name = piece.variant_of
+			WHERE parent.disabled = 0
 				{parent_filter}
 			GROUP BY parent.name, piece.name, piece.item_name, piece.item_group, piece.is_stock_item
 		),
@@ -108,7 +110,7 @@ def _get_storefront_bundles(item_code: str | None = None, template: str | None =
 			LEFT JOIN `tabBin` AS bin
 				ON bin.item_code = component.component_code AND bin.warehouse = %(warehouse)s
 			GROUP BY component.item_code
-			HAVING MAX(component.requires_conversion) = 0
+			HAVING MAX(component.requires_conversion) = 0 AND MAX(component.is_disabled) = 0
 		)
 		SELECT
 			parent.item_code,
@@ -128,9 +130,9 @@ def _get_storefront_bundles(item_code: str | None = None, template: str | None =
 		FROM availability
 		JOIN `tabItem` AS parent ON parent.name = availability.item_code
 		LEFT JOIN `tabItem` AS template ON template.name = parent.variant_of
-		WHERE availability.actual_qty > 0
+		WHERE availability.actual_qty > 0 AND COALESCE(template.disabled, 0) = 0
 		ORDER BY parent.creation DESC, parent.name DESC
-	""", {"item_group": "Combos", "warehouse": warehouse, "item_code": item_code, "template": template}, as_dict=True)
+	""", {"warehouse": warehouse, "item_code": item_code, "template": template}, as_dict=True)
 
 	for bundle in bundles:
 		bundle.components = frappe.parse_json(bundle.components)
