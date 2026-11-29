@@ -30,12 +30,13 @@ def get_product_bundle(item_code: str):
 	items = frappe.get_all(
 		"Item",
 		filters={"name": ["in", [piece["item_code"] for piece in bundle.components]]},
-		fields=["name", "image", "disabled", "is_sales_item", "is_stock_item"],
+		fields=["name", "image", "disabled", "is_sales_item", "is_stock_item", "variant_of"],
 	)
 	items_by_code = {item.name: item for item in items}
 	for piece in bundle.components:
 		item = items_by_code[piece["item_code"]]
 		piece["image"] = _public_component_image(item.image)
+		piece["variant_of"] = item.variant_of or None
 		piece["has_product_page"] = bool(item.is_stock_item and item.is_sales_item and not item.disabled)
 		piece["unit_price"] = (
 			get_catalog_item_price(item.name).get("price_list_rate") if item.is_sales_item and not item.disabled else None

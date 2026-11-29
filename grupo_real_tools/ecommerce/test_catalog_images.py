@@ -36,7 +36,10 @@ class TestCatalogImages(TestCase):
 	@patch("grupo_real_tools.ecommerce.api.item._get_item_images")
 	@patch("grupo_real_tools.ecommerce.api.item.frappe.db.sql")
 	@patch("grupo_real_tools.ecommerce.api.item.get_catalog_warehouse", return_value="Test warehouse")
-	def test_detail_keeps_parent_and_variant_images_separate(self, _warehouse, sql, get_images, _price):
+	@patch("grupo_real_tools.ecommerce.api.item.frappe.db.get_value", return_value="PARENT")
+	def test_detail_resolves_sku_and_keeps_parent_and_variant_images_separate(
+		self, get_template, _warehouse, sql, get_images, _price
+	):
 		sql.return_value = [
 			frappe._dict(item_code="V1", template_item_name="Product", image="/files/main.jpg",
 				item_group="Test", attributes="{}"),
@@ -48,7 +51,11 @@ class TestCatalogImages(TestCase):
 			"V1": [{"url": "/files/v1.png"}],
 			"V2": [],
 		}
-		result = get_item_detail("PARENT")
+		result = get_item_detail("V2")
+		get_template.assert_called_once_with("Item", "V2", "variant_of")
+		self.assertEqual(sql.call_args.args[1]["item_code"], "PARENT")
+		self.assertEqual(result["item_code"], "PARENT")
+		self.assertEqual([variant.item_code for variant in result["variants"]], ["V1", "V2"])
 		self.assertEqual(result["image"], "/files/main.jpg")
 		self.assertEqual(result["images"], [{"url": "/files/parent.jpg"}])
 		self.assertEqual(result["variants"][0].images, [{"url": "/files/v1.png"}])

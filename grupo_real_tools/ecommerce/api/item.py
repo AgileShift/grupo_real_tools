@@ -230,36 +230,37 @@ def get_items(sale: bool = False, item_group: str = '', attributes: str = '', st
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def get_item_detail(item_code: str):
 	"""
-	Get an exact Item SKU or the available variants of an Item template.
+	Get an Item family by its template code or a variant SKU.
 
 	Parameters:
 		item_code (str): Exact Item SKU or Item template code.
 
 	Returns:
-		Item detail with the matching available SKUs.
+		Item detail with all available SKUs in the resolved family.
 	"""
 	warehouse = get_catalog_warehouse()
 	if not warehouse:
 		return []
 
+	product_code = frappe.db.get_value("Item", item_code, "variant_of") or item_code
 	items = frappe.db.sql(
 		_build_available_items_query() + """
 			AND (item.item_code = %(item_code)s OR item.variant_of = %(item_code)s)
 			ORDER BY item.creation ASC, item.name ASC
 		""",
-		{"item_code": item_code, "warehouse": warehouse},
+		{"item_code": product_code, "warehouse": warehouse},
 		as_dict=True,
 	)
 
 	if not items:
 		return []
 
-	images = _get_item_images(list({item_code, *(item.item_code for item in items)}))
+	images = _get_item_images(list({product_code, *(item.item_code for item in items)}))
 	product = {
-		"item_code": item_code,
+		"item_code": product_code,
 		"item_name": items[0].pop("template_item_name", None),
 		"image": items[0].pop("image", None),
-		"images": images[item_code],
+		"images": images[product_code],
 		"item_group": items[0].pop("item_group", None),
 		"price_summary": None,
 		"variants": [],

@@ -29,6 +29,7 @@ Listing and detail return variant `attributes` keyed by the exact ERPNext attrib
 Values within one attribute are alternatives. Different attributes must match the same variant before pagination.
 For `Color`, the listing matches the item or template name only when the variant has no Color row.
 Pass comma-separated Item Group names in `item_group` to include those groups and their descendants.
+Product detail resolves a variant SKU to its Item template and returns the template code and all available siblings.
 The regular listing and detail require positive available stock in the catalog warehouse. A disabled Item is omitted
 and a disabled Item template hides all of its variants.
 
@@ -41,7 +42,7 @@ Bundles with no stock components or with stock components requiring unit convers
 
 `get_product_bundle` looks up the exact parent Item code under the same publication, pricing and stock rules.
 Each component also includes its main Item image when it is a public `/files/` path or an Imgur HTTPS URL.
-Missing or unsupported component images are null. The detail includes each component's effective selling list rate
+Missing or unsupported component images are null. Each component also returns its Item template code as `variant_of` when applicable. The detail includes each component's effective selling list rate
 as `unit_price`, or null when unavailable, and `has_product_page` for enabled, sellable stock components. Missing, unpublished or unavailable bundles return HTTP 404.
 
 Only functions under `ecommerce/api` are whitelisted.
