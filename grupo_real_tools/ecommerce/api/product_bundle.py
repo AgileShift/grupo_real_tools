@@ -1,0 +1,141 @@
+from pathlib import PurePosixPath
+from urllib.parse import unquote, urlsplit
+
+import frappe
+from frappe import _
+
+from .item import _get_catalog_warehouse, _get_item_price
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
+def get_bundles():
+	"""Return in-stock storefront bundles and their component quantities."""
+	return _get_storefront_bundles()
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
+def get_bundle(item_code: str):
+	"""Return one in-stock storefront bundle with its component details."""
+	template = frappe.db.get_value("Item", item_code, "variant_of") if item_code else None
+	bundles = _get_storefront_bundles(item_code, template) if item_code else []
+	bundle = next((row for row in bundles if row.item_code == item_code), None)
+	if not bundle:
+		frappe.throw(_("Bundle not found."), frappe.DoesNotExistError)
+
+	bundle.price = _get_item_price(bundle.item_code)
+	bundle.variants = [
+		{"item_code": row.item_code, "item_name": row.item_name, "attributes": row.attributes}
+		for row in bundles
+	] if template else []
+	items = frappe.get_all(
+		"Item",
+		filters={"name": ["in", [piece["item_code"] for piece in bundle.components]]},
+		fields=["name", "image", "disabled", "is_sales_item", "is_stock_item"],
+	)
+	items_by_code = {item.name: item for item in items}
+	for piece in bundle.components:
+		item = items_by_code[piece["item_code"]]
+		piece["image"] = _public_component_image(item.image)
+		piece["has_product_page"] = bool(item.is_stock_item and item.is_sales_item and not item.disabled)
+		piece["unit_price"] = (
+			_get_item_price(item.name).get("price_list_rate") if item.is_sales_item and not item.disabled else None
+		)
+
+	return bundle
+
+
+def _public_component_image(image: str | None) -> str | None:
+	if not image:
+		return None
+
+	parts = urlsplit(image)
+	path = unquote(parts.path)
+	if parts.scheme == "https" and parts.netloc == "i.imgur.com":
+		return image
+	if not parts.scheme and not parts.netloc and path.startswith("/files/") and (
+		".." not in PurePosixPath(path).parts and "\\" not in path
+	):
+		return image
+	return None
+
+
+def _get_storefront_bundles(item_code: str | None = None, template: str | None = None):
+	warehouse = _get_catalog_warehouse()
+	if not warehouse:
+		return []
+
+	parent_filter = ""
+	if template:
+		parent_filter = "AND parent.variant_of = %(template)s"
+	elif item_code is not None:
+		parent_filter = "AND parent.name = %(item_code)s"
+	bundles = frappe.db.sql(f"""
+		WITH components AS (
+			SELECT
+				parent.name AS item_code,
+				piece.name AS component_code,
+				piece.item_name AS component_name,
+				piece.item_group,
+				piece.is_stock_item,
+				SUM(line.qty) AS qty_per_bundle,
+				MAX(piece.is_stock_item = 1 AND COALESCE(line.uom, '') NOT IN ('', piece.stock_uom))
+					AS requires_conversion
+			FROM `tabItem` AS parent
+			JOIN `tabProduct Bundle` AS bundle
+				ON bundle.new_item_code = parent.name AND bundle.disabled = 0
+			JOIN `tabProduct Bundle Item` AS line ON line.parent = bundle.name
+			JOIN `tabItem` AS piece ON piece.name = line.item_code
+			WHERE parent.item_group = %(item_group)s AND parent.disabled = 0
+				{parent_filter}
+			GROUP BY parent.name, piece.name, piece.item_name, piece.item_group, piece.is_stock_item
+		),
+		availability AS (
+			SELECT
+				component.item_code,
+				MIN(CASE WHEN component.is_stock_item = 1 THEN
+					FLOOR(
+						GREATEST(COALESCE(bin.actual_qty - bin.reserved_stock, 0), 0)
+						/ component.qty_per_bundle
+					)
+				END) AS actual_qty,
+				JSON_ARRAYAGG(JSON_OBJECT(
+					'item_code', component.component_code,
+					'item_name', component.component_name,
+					'item_group', component.item_group,
+					'qty', component.qty_per_bundle
+				)) AS components
+			FROM components AS component
+			LEFT JOIN `tabBin` AS bin
+				ON bin.item_code = component.component_code AND bin.warehouse = %(warehouse)s
+			GROUP BY component.item_code
+			HAVING MAX(component.requires_conversion) = 0
+		)
+		SELECT
+			parent.item_code,
+			parent.item_name,
+			parent.image,
+			parent.variant_of,
+			template.item_name AS template_item_name,
+			(
+				SELECT JSON_OBJECTAGG(va.attribute, JSON_OBJECT('value', va.attribute_value, 'abbr', av.abbr))
+				FROM `tabItem Variant Attribute` AS va
+				LEFT JOIN `tabItem Attribute Value` AS av
+					ON av.parent = va.attribute AND av.attribute_value = va.attribute_value
+				WHERE va.parent = parent.name
+			) AS attributes,
+			availability.actual_qty,
+			availability.components
+		FROM availability
+		JOIN `tabItem` AS parent ON parent.name = availability.item_code
+		LEFT JOIN `tabItem` AS template ON template.name = parent.variant_of
+		WHERE availability.actual_qty > 0
+		ORDER BY parent.creation DESC, parent.name DESC
+	""", {"item_group": "Combos", "warehouse": warehouse, "item_code": item_code, "template": template}, as_dict=True)
+
+	for bundle in bundles:
+		bundle.components = frappe.parse_json(bundle.components)
+		bundle.attributes = frappe.parse_json(bundle.attributes) if bundle.attributes else {}
+		if item_code is None:
+			bundle.price = _get_item_price(bundle.item_code)
+
+	return bundles

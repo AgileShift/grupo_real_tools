@@ -10,6 +10,8 @@ Use Frappe API v2 for browser requests:
 ```text
 GET /api/v2/method/grupo_real_tools.ecommerce.api.item.get_items
 GET /api/v2/method/grupo_real_tools.ecommerce.api.item.get_items_from_template
+GET /api/v2/method/grupo_real_tools.ecommerce.api.product_bundle.get_bundles
+GET /api/v2/method/grupo_real_tools.ecommerce.api.product_bundle.get_bundle?item_code=COMBO-SKU
 GET /api/v2/method/grupo_real_tools.ecommerce.api.item_group.get_item_groups
 GET /api/v2/method/grupo_real_tools.ecommerce.api.item_attribute.get_item_attributes
 ```
@@ -25,9 +27,23 @@ Values within one attribute are alternatives. Different attributes must match th
 For `Color`, the listing matches the item or template name only when the variant has no Color row.
 Pass comma-separated Item Group names in `item_group` to include those groups and their descendants.
 
+`get_bundles` lists active Product Bundles whose enabled parent Item belongs to `Combos`. It returns the parent
+Item's code, name, image and catalog price, plus the included components and the number of complete bundles
+available in the catalog warehouse. Stock uses `actual_qty - reserved_stock`. Non-stock components do not limit
+availability. Each component includes its own Item Group so the bundle catalog can filter by included categories.
+Bundles with no stock components or with stock components requiring unit conversion are omitted.
+
+`get_bundle` looks up the exact parent Item code under the same publication, pricing and stock rules.
+Each component also includes its main Item image when it is a public `/files/` path or an Imgur HTTPS URL.
+Missing or unsupported component images are null. The detail includes each component's effective selling list rate
+as `unit_price`, or null when unavailable, and `has_product_page` for enabled, sellable stock components. Missing, unpublished or unavailable bundles return HTTP 404.
+
 Only functions under `ecommerce/api` are whitelisted.
 
 ## Verification
 
 Run the Ecommerce tests through the repository's Frappe/Bench environment. Syntax checks alone do not verify stock,
 pricing, category descendants or response contracts against ERPNext.
+
+Bundle rows include `variant_of`, `template_item_name`, and variant `attributes`. Detail requests use the exact
+sellable SKU and return its in-stock sibling bundle choices in `variants`. Each sibling has its own Product Bundle.
