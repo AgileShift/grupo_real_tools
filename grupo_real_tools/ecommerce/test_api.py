@@ -23,6 +23,31 @@ class TestEcommerceApi(TestCase):
 			self.assertIn(method, frappe.guest_methods)
 			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[method], ["GET"])
 
+	@patch("grupo_real_tools.ecommerce.api.product_bundle.get_catalog_item_price",
+		return_value={"price_list_rate": 20})
+	@patch("grupo_real_tools.ecommerce.api.product_bundle.frappe.get_all", return_value=[])
+	@patch("grupo_real_tools.ecommerce.api.product_bundle._get_available_product_bundles")
+	@patch("grupo_real_tools.ecommerce.api.product_bundle.frappe.db.get_value")
+	def test_bundle_detail_returns_standalone_or_family_without_duplicating_selected_sku(
+		self, get_template, get_bundles, _get_items, _get_price
+	):
+		standalone = frappe._dict(item_code="SINGLE", components=[])
+		get_bundles.return_value = [standalone]
+		get_template.return_value = None
+		detail = product_bundle.get_product_bundle("SINGLE")
+		self.assertEqual(detail.item_code, "SINGLE")
+		self.assertNotIn("variants", detail)
+
+		small = frappe._dict(item_code="SET-S", template_item_name="Set", components=[])
+		medium = frappe._dict(item_code="SET-M", template_item_name="Set", components=[])
+		get_bundles.return_value = [small, medium]
+		get_template.return_value = "SET"
+		detail = product_bundle.get_product_bundle("SET-M")
+		self.assertEqual(set(detail), {"variant_of", "template_item_name", "selected_item_code", "variants"})
+		self.assertEqual(detail.selected_item_code, "SET-M")
+		self.assertEqual([row.item_code for row in detail.variants], ["SET-S", "SET-M"])
+		self.assertEqual(detail.variants[1].price, {"price_list_rate": 20})
+
 	@patch("grupo_real_tools.ecommerce.api.item.frappe.db.sql", return_value=[])
 	@patch("grupo_real_tools.ecommerce.api.item.get_catalog_warehouse", return_value="Test Warehouse")
 	def test_item_list_uses_bounded_stable_pagination(self, _warehouse, sql):

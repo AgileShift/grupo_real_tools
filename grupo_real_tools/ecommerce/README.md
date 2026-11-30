@@ -52,7 +52,7 @@ Only functions under `ecommerce/api` are whitelisted.
 Run the Ecommerce tests through the repository's Frappe/Bench environment. Syntax checks alone do not verify stock,
 pricing, category descendants or response contracts against ERPNext.
 
-Bundle rows include `variant_of`, `template_item_name`, and variant `attributes`. Detail requests use the exact
-sellable SKU and return the full family of available variants in `variants`, including the requested SKU. Every
-entry includes its price, stock, image and component details. Non-variant bundles return an empty `variants` list.
-The detail batches component metadata across the entire family.
+A standalone bundle detail returns its SKU fields directly. A family detail returns `variant_of`,
+`template_item_name`, `selected_item_code`, and `variants`. The requested SKU is included once in
+`variants`, along with the other available variants. Each row includes its own price, stock, image, attributes,
+and enriched components. Deploy this contract with the matching storefront version.

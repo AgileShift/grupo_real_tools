@@ -43,7 +43,15 @@ def get_product_bundle(item_code: str):
 		for piece in row.components:
 			piece.update(component_details[piece["item_code"]])
 
-	return frappe._dict({**bundle, "variants": bundles if template else []})
+	if not template:
+		return bundle
+
+	return frappe._dict(
+		variant_of=template,
+		template_item_name=bundle.template_item_name,
+		selected_item_code=bundle.item_code,
+		variants=bundles,
+	)
 
 
 def _public_component_image(image: str | None) -> str | None:
