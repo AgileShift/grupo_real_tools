@@ -1,5 +1,6 @@
 frappe.query_reports["Print Item Labels"] = {
 	tree: true,
+	row_height: 190,
 	filters: [
 		{
 			fieldname: "company",
@@ -9,10 +10,16 @@ frappe.query_reports["Print Item Labels"] = {
 			reqd: 1,
 			default: frappe.defaults.get_default("company"),
 			on_change(report) {
-				if (report.get_filter_value("warehouse")) {
-					report.set_filter_value("warehouse", "");
+				if (report._no_refresh) return;
+
+				const filters = {};
+				for (const field of ["warehouse", "pricing_rule", "purchase_receipt"]) {
+					if (report.get_filter_value(field)) filters[field] = "";
+				}
+				if (Object.keys(filters).length) {
+					report.set_filter_value(filters);
 				} else {
-					report.refresh(true);
+					update_source_filters(report);
 				}
 			},
 		},
@@ -34,45 +41,80 @@ frappe.query_reports["Print Item Labels"] = {
 		{
 			fieldname: "item_code",
 			label: __("Item Code"),
-			fieldtype: "Link",
+			fieldtype: "MultiSelectList",
 			options: "Item",
-			get_query: () => ({filters: {disabled: 0}}),
+			get_data: (text) => frappe.db.get_link_options("Item", text, {disabled: 0}, 20),
 		},
 		{fieldname: "item_name", label: __("Item Name"), fieldtype: "Data"},
 		{fieldname: "item_group", label: __("Item Group"), fieldtype: "Link", options: "Item Group"},
-
+		{
+			fieldname: "pricing_rule",
+			label: __("Pricing Rule"),
+			fieldtype: "Link",
+			options: "Pricing Rule",
+			on_change: update_source_filters,
+			get_query() {
+				const company = frappe.query_report.get_filter_value("company");
+				return {filters: {disable: 0, apply_on: "Item Code", selling: 1, company}};
+			},
+		},
+		{
+			fieldname: "purchase_receipt",
+			label: __("Purchase Receipt"),
+			fieldtype: "Link",
+			options: "Purchase Receipt",
+			on_change: update_source_filters,
+			get_query() {
+				const company = frappe.query_report.get_filter_value("company");
+				return {filters: {docstatus: 1, is_return: 0, company}};
+			},
+		},
+		{
+			fieldname: "price_list",
+			label: __("Price List"),
+			fieldtype: "Link",
+			options: "Price List",
+			default: frappe.defaults.get_default("selling_price_list"),
+			get_query: () => ({filters: {selling: 1, enabled: 1}}),
+		},
+		{
+			fieldname: "print_format",
+			label: __("Print Format"),
+			fieldtype: "Link",
+			options: "Print Format",
+			get_query: () => ({filters: {doc_type: "Item", raw_printing: 1, disabled: 0}})
+		},
 	],
 	get_datatable_options(options) {
-		return {...options, checkboxColumn: true, inlineFilters: true};
+		return {...options, cellHeight: this.row_height, checkboxColumn: true, inlineFilters: true};
 	},
-	formatter(value, row, column, data, default_formatter) {
-		if (column.fieldname === "item_code" && value) {
-			return frappe.model.can_read("Item")
-				? frappe.format(value, column, {label: value})
-				: frappe.utils.escape_html(value);
-		}
-		if (column.fieldname === "actual_qty") {
-			return value == null ? "" : frappe.format(value, column);
-		}
-		if (column.fieldname !== "image") {
-			return default_formatter(value, row, column, data);
-		}
-		if (!data?.image) return "";
+	async onload(report) {
+		update_source_filters(report, false);
 
-		const url = URL.parse(data.image, window.location.origin);
-		if (!url || (url.origin !== window.location.origin && url.protocol !== "https:")) return "";
+		frappe.dom.set_style(
+			`body[data-route="query-report/Print Item Labels"] .report-wrapper {
+				.dt-header .dt-cell--filter {
+					height: 100% !important;
+				}
+				.dt-scrollable .dt-cell__content {
+					align-content: center;
+					white-space: normal;
+					overflow-wrap: anywhere;
+					text-overflow: clip;
+				}
+				.dt-scrollable .dt-tree-node__toggle {
+					flex-shrink: 0;
+				}
+				.item-label-thumbnail {
+					display: block;
+					width: 100%;
+					height: ${this.row_height - 12}px;
+					object-fit: contain;
+				}
+			}`,
+			"print-item-labels-table-style"
+		);
 
-		const image = document.createElement("img");
-		image.src = url.href;
-		image.alt = "";
-		image.width = 24;
-		image.height = 24;
-		image.style.objectFit = "contain";
-		image.loading = "lazy";
-		image.referrerPolicy = "no-referrer";
-		return image.outerHTML;
-	},
-	onload(report) {
 		report.page.add_inner_button(__("Print Labels"), () => {
 			const items = report.datatable
 				? report.get_checked_items().filter((item) => item?.item_code && !item.is_template)
@@ -82,27 +124,81 @@ frappe.query_reports["Print Item Labels"] = {
 				return;
 			}
 
-			frappe.prompt(
-				{
-					fieldname: "print_format",
-					label: __("Print Format"),
-					fieldtype: "Link",
-					options: "Print Format",
-					reqd: 1,
-					get_query: () => ({filters: {doc_type: "Item", raw_printing: 1, disabled: 0}}),
-				},
-				({print_format}) => print_item_labels(items, print_format),
-				__("Print Labels"),
-				__("Print")
-			);
+			const print_format = report.get_filter_value("print_format");
+			if (!print_format) {
+				frappe.msgprint(__("Select a Print Format."));
+				return;
+			}
+
+			print_item_labels(items, {
+				print_format,
+				company: report.get_filter_value("company"),
+				price_list: report.get_filter_value("price_list") || null,
+			});
 		});
+
+		const company = report.get_filter_value("company");
+		const warehouse = frappe.defaults.get_user_default("Warehouse");
+		if (!company || !warehouse || report.get_filter_value("warehouse")) return;
+
+		const matches = await frappe.db.get_list("Warehouse", {
+			fields: ["name"],
+			filters: {name: warehouse, company, is_group: 0},
+			limit: 1,
+		});
+		if (matches.length) await report.get_filter("warehouse").set_value(warehouse);
+	},
+	formatter(value, row, column, data, default_formatter) {
+		if (column.fieldname === "item_code" && value) {
+			return frappe.model.can_read("Item") ? frappe.format(value, column, {label: value}) : frappe.utils.escape_html(value);
+		}
+		if (column.fieldname === "qty") {
+			if (value == null) return "";
+			const qty = frappe.format(value, column, {only_value: true});
+			const uom = data?.stock_uom;
+			return uom ? `${qty} ${frappe.utils.escape_html(__(uom))}` : qty;
+		}
+		if (column.fieldname === "rate" && value) {
+			return `<strong class="text-success">${frappe.utils.escape_html(value)}</strong>`;
+		}
+		if (column.fieldname !== "image") {
+			return default_formatter(value, row, column, data);
+		}
+
+		if (!data?.image) return "";
+
+		const {origin} = window.location;
+		const url = URL.parse(data.image, origin);
+		if (!url || (url.origin !== origin && url.protocol !== "https:")) return "";
+
+		const image = document.createElement("img");
+		image.className = "item-label-thumbnail";
+		image.src = url.href;
+		image.alt = "";
+		image.loading = "lazy";
+		image.referrerPolicy = "no-referrer";
+		return image.outerHTML;
 	},
 };
 
-async function print_item_labels(items, print_format) {
+function update_source_filters(report, refresh = true) {
+	const rule = report.get_filter("pricing_rule");
+	const has_rule = Boolean(rule.get_value());
+	const receipt = report.get_filter("purchase_receipt");
+	const has_receipt = Boolean(receipt.get_value());
+
+	rule.df.read_only = Number(has_receipt && !has_rule);
+	receipt.df.read_only = Number(has_rule && !has_receipt);
+	rule.refresh();
+	receipt.refresh();
+
+	if (refresh && !report._no_refresh) report.refresh(true);
+}
+
+async function print_item_labels(items, options) {
 	try {
 		const printer_map = JSON.parse(localStorage.getItem("print_format_printer_map") || "{}");
-		const mapping = printer_map?.Item?.find((entry) => entry.print_format === print_format);
+		const mapping = printer_map?.Item?.find((entry) => entry.print_format === options.print_format);
 		if (!mapping?.printer) {
 			frappe.msgprint(__("Set a printer for this format in the Item print view."));
 			return;
@@ -110,11 +206,10 @@ async function print_item_labels(items, print_format) {
 
 		const commands = [];
 		for (const {item_code} of items) {
-			const {message} = await frappe.call("frappe.www.printview.get_rendered_raw_commands", {
-				doc: "Item",
-				name: item_code,
-				print_format,
-			});
+			const {message} = await frappe.call(
+				"grupo_real_tools.procurement.report.print_item_labels.print_item_labels.render_item_label",
+				{item_code, ...options}
+			);
 			if (!message?.raw_commands) throw new Error(__("No print data for {0}.", [item_code]));
 			commands.push(message.raw_commands);
 		}

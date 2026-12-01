@@ -11,12 +11,12 @@ def get_catalog_warehouse() -> str | None:
 
 
 @redis_cache(ttl=120)
-def get_catalog_item_price(item_code: str):
+def get_catalog_item_price(item_code: str, price_list: str | None = None, company: str | None = None):
 	price = get_price(
 		item_code=item_code,
-		price_list=frappe.get_single_value('Selling Settings', 'selling_price_list'),
+		price_list=price_list or frappe.get_single_value("Selling Settings", "selling_price_list"),
 		customer_group='',
-		company=frappe.get_single_value('Global Defaults', 'default_company')
+		company=company or frappe.get_single_value("Global Defaults", "default_company"),
 	) or {}
 
 	if price.get('formatted_discount_rate'):
