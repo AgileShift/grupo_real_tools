@@ -1,0 +1,1 @@
+import './controls/multicheck_single';

@@ -36,7 +36,7 @@ add_to_apps_screen = [
 
 # include JS, CSS files in header of desk.html
 # app_include_css = "/assets/grupo_real_tools/css/grupo_real_tools.css"
-# app_include_js = "/assets/grupo_real_tools/js/grupo_real_tools.js"
+app_include_js = "grupo_real_tools.bundle.js"
 
 # include JS, CSS files in header of web template
 # web_include_css = "/assets/grupo_real_tools/css/grupo_real_tools.css"
@@ -50,10 +50,14 @@ add_to_apps_screen = [
 # webform_include_css = {"doctype": "public/css/doctype.css"}
 
 # include js in page
-# page_js = {"page": "public/js/file.js"}
+page_js = {
+	"point-of-sale": "public/js/page/point_of_sale.js"
+}
 
 # include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
+doctype_js = {
+	"Payment Entry": "public/js/doctype/payment_entry.js"
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_kanban_js = {"doctype" : "public/js/doctype_kanban.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -91,10 +95,12 @@ add_to_apps_screen = [
 # ----------
 
 # add methods and filters to jinja environment
-# jinja = {
-# 	"methods": "grupo_real_tools.utils.jinja_methods",
-# 	"filters": "grupo_real_tools.utils.jinja_filters"
-# }
+jinja = {
+	"methods": [
+		"grupo_real_tools.procurement.print_format.item_label_with_price.item_label_with_price.get_erpnext_price",
+	],
+	# "filters": "grupo_real_tools.utils.jinja_filters"
+}
 
 # Installation
 # ------------

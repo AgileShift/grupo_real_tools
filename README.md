@@ -14,6 +14,8 @@ their guides distinguish working behavior from intended design and future phases
   See the module documentation for the supported flow and limitations.
 - **Procurement:** provides the foundation for guided purchasing and item configuration.
   Before validation, the controller sums proposal quantities and calculates subtotals from quantities and purchase rates.
+  The **Print Item Labels** report groups variants under their templates and prints selected items through Frappe raw
+  printing and QZ Tray. Filter by warehouse or search by item code or name.
 - **Layaway:** includes a DocType scaffold for a phased merchandise reservation design built around standard ERPNext
   documents. The transactional workflow remains planned.
 - **Ecommerce:** provides product listings, template details, categories, and attributes through Frappe API v2.
