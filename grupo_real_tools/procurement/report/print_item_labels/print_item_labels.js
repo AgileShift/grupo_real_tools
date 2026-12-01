@@ -1,7 +1,13 @@
 frappe.query_reports["Print Item Labels"] = {
 	tree: true,
 	filters: [
-		{ fieldname: "warehouse", label: __("Warehouse"), fieldtype: "Link", options: "Warehouse" },
+		{
+			fieldname: "warehouse",
+			label: __("Warehouse"),
+			fieldtype: "Link",
+			options: "Warehouse",
+			get_query: () => ({ filters: { is_group: 0 } }),
+		},
 		{ fieldname: "item_search", label: __("Item Code or Name"), fieldtype: "Data" },
 	],
 	get_datatable_options(options) {
@@ -14,7 +20,7 @@ frappe.query_reports["Print Item Labels"] = {
 		if (!data?.image) return "";
 
 		const url = URL.parse(data.image, window.location.origin);
-		if (!url || url.origin !== window.location.origin) return "";
+		if (!url || (url.origin !== window.location.origin && url.protocol !== "https:")) return "";
 
 		const image = document.createElement("img");
 		image.src = url.href;
@@ -23,6 +29,7 @@ frappe.query_reports["Print Item Labels"] = {
 		image.height = 48;
 		image.style.objectFit = "contain";
 		image.loading = "lazy";
+		image.referrerPolicy = "no-referrer";
 		return image.outerHTML;
 	},
 	onload(report) {
