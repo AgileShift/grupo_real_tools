@@ -1,6 +1,5 @@
 frappe.query_reports["Print Item Labels"] = {
 	tree: true,
-	row_height: 190,
 	filters: [
 		{
 			fieldname: "company",
@@ -86,15 +85,19 @@ frappe.query_reports["Print Item Labels"] = {
 		},
 	],
 	get_datatable_options(options) {
-		return {...options, cellHeight: this.row_height, checkboxColumn: true, inlineFilters: true};
+		return {...options, cellHeight: 190, checkboxColumn: true, inlineFilters: true};
 	},
 	async onload(report) {
 		update_source_filters(report, false);
 
 		frappe.dom.set_style(
 			`body[data-route="query-report/Print Item Labels"] .report-wrapper {
-				.dt-header .dt-cell--filter {
-					height: 100% !important;
+				.dt-header .dt-cell--filter,
+				.dt-row-header .dt-cell--sticky-top {
+					max-height: 100%;
+				}
+				.dt-scrollable .dt-row:has(.dt-tree-node__toggle) {
+					--dt-cell-bg: var(--subtle-fg);
 				}
 				.dt-scrollable .dt-cell__content {
 					align-content: center;
@@ -102,13 +105,10 @@ frappe.query_reports["Print Item Labels"] = {
 					overflow-wrap: anywhere;
 					text-overflow: clip;
 				}
-				.dt-scrollable .dt-tree-node__toggle {
-					flex-shrink: 0;
-				}
 				.item-label-thumbnail {
 					display: block;
 					width: 100%;
-					height: ${this.row_height - 12}px;
+					height: 100%;
 					object-fit: contain;
 				}
 			}`,
