@@ -15,7 +15,11 @@ their guides distinguish working behavior from intended design and future phases
 - **Procurement:** provides the foundation for guided purchasing and item configuration.
   Before validation, the controller sums proposal quantities and calculates subtotals from quantities and purchase rates.
   The **Print Item Labels** report groups variants under their templates and prints selected items through Frappe raw
-  printing and QZ Tray. Filter by warehouse or search by item code or name.
+  printing and QZ Tray. Choose a company and combine its warehouse with an exact Item Code, a partial Item Name, and
+  an Item Group (including its subgroups). Selecting a template by code lists its variants.
+  With a warehouse selected, the report lists positive stock by default, including exact code searches.
+  **Include Zero Stock Items** also shows zero balances and keeps an exact item or its variants visible if they have
+  no stock record in that warehouse. Quantities are blank when the warehouse is unset.
 - **Layaway:** includes a DocType scaffold for a phased merchandise reservation design built around standard ERPNext
   documents. The transactional workflow remains planned.
 - **Ecommerce:** provides product listings, template details, categories, and attributes through Frappe API v2.

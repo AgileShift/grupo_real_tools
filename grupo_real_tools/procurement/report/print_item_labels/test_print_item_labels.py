@@ -30,7 +30,7 @@ class TestPrintItemLabels(TestCase):
 
 	def test_blank_filters_do_not_query_the_catalog(self):
 		with patch.object(report, "_", side_effect=str), patch.object(report, "get_rows") as get_rows:
-			_, rows, _ = report.execute({"item_search": "  "})
+			_, rows, _ = report.execute({"company": "Test Company", "item_name": "  "})
 
 		self.assertEqual(rows, [])
 		get_rows.assert_not_called()

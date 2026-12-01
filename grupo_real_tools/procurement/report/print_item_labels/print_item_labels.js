@@ -2,18 +2,58 @@ frappe.query_reports["Print Item Labels"] = {
 	tree: true,
 	filters: [
 		{
+			fieldname: "company",
+			label: __("Company"),
+			fieldtype: "Link",
+			options: "Company",
+			reqd: 1,
+			default: frappe.defaults.get_default("company"),
+			on_change(report) {
+				if (report.get_filter_value("warehouse")) {
+					report.set_filter_value("warehouse", "");
+				} else {
+					report.refresh(true);
+				}
+			},
+		},
+		{
 			fieldname: "warehouse",
 			label: __("Warehouse"),
 			fieldtype: "Link",
 			options: "Warehouse",
-			get_query: () => ({ filters: { is_group: 0 } }),
+			get_query() {
+				const company = frappe.query_report.get_filter_value("company");
+				return {filters: company ? {company, is_group: 0} : {name: ""}};
+			},
 		},
-		{ fieldname: "item_search", label: __("Item Code or Name"), fieldtype: "Data" },
+		{
+			fieldname: "include_zero_stock_items",
+			label: __("Include Zero Stock Items"),
+			fieldtype: "Check",
+		},
+		{
+			fieldname: "item_code",
+			label: __("Item Code"),
+			fieldtype: "Link",
+			options: "Item",
+			get_query: () => ({filters: {disabled: 0}}),
+		},
+		{fieldname: "item_name", label: __("Item Name"), fieldtype: "Data"},
+		{fieldname: "item_group", label: __("Item Group"), fieldtype: "Link", options: "Item Group"},
+
 	],
 	get_datatable_options(options) {
-		return { ...options, cellHeight: 60, checkboxColumn: true };
+		return {...options, checkboxColumn: true, inlineFilters: true};
 	},
 	formatter(value, row, column, data, default_formatter) {
+		if (column.fieldname === "item_code" && value) {
+			return frappe.model.can_read("Item")
+				? frappe.format(value, column, {label: value})
+				: frappe.utils.escape_html(value);
+		}
+		if (column.fieldname === "actual_qty") {
+			return value == null ? "" : frappe.format(value, column);
+		}
 		if (column.fieldname !== "image") {
 			return default_formatter(value, row, column, data);
 		}
@@ -24,9 +64,9 @@ frappe.query_reports["Print Item Labels"] = {
 
 		const image = document.createElement("img");
 		image.src = url.href;
-		image.alt = data.item_name;
-		image.width = 48;
-		image.height = 48;
+		image.alt = "";
+		image.width = 24;
+		image.height = 24;
 		image.style.objectFit = "contain";
 		image.loading = "lazy";
 		image.referrerPolicy = "no-referrer";
@@ -49,9 +89,9 @@ frappe.query_reports["Print Item Labels"] = {
 					fieldtype: "Link",
 					options: "Print Format",
 					reqd: 1,
-					get_query: () => ({ filters: { doc_type: "Item", raw_printing: 1, disabled: 0 } }),
+					get_query: () => ({filters: {doc_type: "Item", raw_printing: 1, disabled: 0}}),
 				},
-				({ print_format }) => print_item_labels(items, print_format),
+				({print_format}) => print_item_labels(items, print_format),
 				__("Print Labels"),
 				__("Print")
 			);
@@ -69,8 +109,8 @@ async function print_item_labels(items, print_format) {
 		}
 
 		const commands = [];
-		for (const { item_code } of items) {
-			const { message } = await frappe.call("frappe.www.printview.get_rendered_raw_commands", {
+		for (const {item_code} of items) {
+			const {message} = await frappe.call("frappe.www.printview.get_rendered_raw_commands", {
 				doc: "Item",
 				name: item_code,
 				print_format,
