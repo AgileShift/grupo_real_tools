@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Grupo Real Tools VERSION\n"
 "Report-Msgid-Bugs-To: dev@gruporeal.org\n"
-"POT-Creation-Date: 2026-11-09 21:21-0615\n"
-"PO-Revision-Date: 2026-11-09 21:21-0615\n"
+"POT-Creation-Date: 2026-12-02 13:35-0615\n"
+"PO-Revision-Date: 2026-12-02 13:35-0615\n"
 "Last-Translator: dev@gruporeal.org\n"
 "Language-Team: dev@gruporeal.org\n"
 "MIME-Version: 1.0\n"
@@ -20,6 +20,10 @@ msgstr ""
 #. 'Procurement'
 #: grupo_real_tools/procurement/doctype/procurement/procurement.json:54
 msgid "AIR"
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:244
+msgid "Add items to the cart first."
 msgstr ""
 
 #. Option for the 'Type' (Select) field in DocType 'Payment Settlement Entry
@@ -46,19 +50,31 @@ msgstr ""
 msgid "Bank Reconciliation"
 msgstr ""
 
+#: grupo_real_tools/ecommerce/api/product_bundle.py:23
+msgid "Bundle not found."
+msgstr ""
+
 #. Label of the calculation_method (Select) field in DocType 'Payment
 #. Settlement Entry Component'
 #. Label of the calculation_method (Select) field in DocType 'Payment
 #. Settlement Template Component'
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:253
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:258
 #: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry_component/payment_settlement_entry_component.json:51
 #: grupo_real_tools/payment_settlement/doctype/payment_settlement_template_component/payment_settlement_template_component.json:34
 msgid "Calculation Method"
 msgstr ""
 
-#. Label of a Sidebar Item
-#: grupo_real_tools/payment_settlement/sidebar/payment_settlement/payment_settlement.json:192
-msgid "Chart of Accounts"
+#: grupo_real_tools/public/js/page/point_of_sale.js:508
+#: grupo_real_tools/public/js/page/point_of_sale.js:513
+msgid "Cart Image"
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:500
+msgid "Cart image downloaded."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:1205
+msgid "Clear payment"
 msgstr ""
 
 #. Option for the 'Type' (Select) field in DocType 'Payment Settlement Entry
@@ -67,9 +83,8 @@ msgstr ""
 msgid "Clearing"
 msgstr ""
 
-#. Label of the section_break_fbkr (Section Break) field in DocType 'Payment
-#. Settlement Entry'
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:130
+#. Label of the accounts (Table) field in DocType 'Payment Settlement Entry'
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:139
 msgid "Clearing & Settlement Accounts"
 msgstr ""
 
@@ -103,15 +118,45 @@ msgstr ""
 msgid "Clearing Base Amount (Company Currency)"
 msgstr ""
 
-#. Label of the section_break_juym (Section Break) field in DocType 'Payment
-#. Settlement Entry'
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:105
+#. Label of the clearing_overview (HTML) field in DocType 'Payment Settlement
+#. Entry'
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:237
+msgid "Clearing Overview"
+msgstr ""
+
+#. Label of the references (Table) field in DocType 'Payment Settlement Entry'
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:113
 msgid "Clearing References"
 msgstr ""
 
 #. Label of the configure_item_btn (Button) field in DocType 'Procurement Item'
 #: grupo_real_tools/procurement/doctype/procurement_item/procurement_item.json:68
 msgid "Configure Item"
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:1254
+msgid "Could not clear the payment."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:524
+msgid "Could not copy the image. Use Download instead."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:578
+msgid "Could not create cart image."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:295
+#, python-brace-format
+msgid "Could not load the image for {0}."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:953
+msgid "Could not save the draft."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:749
+msgid "Could not update customer name."
 msgstr ""
 
 #. Label of the credit_in_account_currency (Currency) field in DocType 'Payment
@@ -126,6 +171,15 @@ msgstr ""
 msgid "Debit in Account Currency"
 msgstr ""
 
+#: grupo_real_tools/public/js/page/point_of_sale.js:563
+msgid "Download cart image"
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:1293
+#, python-brace-format
+msgid "Enter a reference number for {0}."
+msgstr ""
+
 #. Option for the 'Calculation Method' (Select) field in DocType 'Payment
 #. Settlement Entry Component'
 #. Option for the 'Calculation Method' (Select) field in DocType 'Payment
@@ -133,6 +187,19 @@ msgstr ""
 #: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry_component/payment_settlement_entry_component.json:52
 #: grupo_real_tools/payment_settlement/doctype/payment_settlement_template_component/payment_settlement_template_component.json:35
 msgid "Fixed Amount"
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.js:319
+msgid "Fixed Qty per Item"
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:478
+#, python-brace-format
+msgid "Gracias por elegir {0}"
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:522
+msgid "Image copied"
 msgstr ""
 
 #. Label of the item_proposals (Table) field in DocType 'Procurement'
@@ -149,14 +216,31 @@ msgstr ""
 msgid "Layaway"
 msgstr ""
 
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:238
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:243
 #, python-brace-format
 msgid "Missing clearing component for {0}."
 msgstr ""
 
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:241
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:246
 #, python-brace-format
 msgid "Missing settlement component for {0}."
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.js:311
+msgid "Negative"
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.js:342
+msgid "No labels to print."
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.js:393
+#, python-brace-format
+msgid "No print data for {0}."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:793
+msgid "No records found"
 msgstr ""
 
 #. Option for the 'Based On' (Select) field in DocType 'Payment Settlement
@@ -168,6 +252,10 @@ msgstr ""
 msgid "On Gross Amount"
 msgstr ""
 
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.js:317
+msgid "One per Item"
+msgstr ""
+
 #. Title of a Sidebar
 #: grupo_real_tools/payment_settlement/sidebar/payment_settlement/payment_settlement.json:239
 msgid "Payment Settlement"
@@ -175,8 +263,7 @@ msgstr ""
 
 #. Name of a DocType
 #. Label of a Sidebar Item
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:220
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:55
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:247
 #: grupo_real_tools/payment_settlement/sidebar/payment_settlement/payment_settlement.json:18
 msgid "Payment Settlement Entry"
 msgstr ""
@@ -198,7 +285,7 @@ msgstr ""
 
 #. Name of a DocType
 #. Label of a Sidebar Item
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_template/payment_settlement_template.json:81
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_template/payment_settlement_template.json:85
 #: grupo_real_tools/payment_settlement/sidebar/payment_settlement/payment_settlement.json:128
 msgid "Payment Settlement Template"
 msgstr ""
@@ -211,6 +298,26 @@ msgstr ""
 #. Name of a DocType
 #: grupo_real_tools/payment_settlement/doctype/payment_settlement_template_component/payment_settlement_template_component.json:107
 msgid "Payment Settlement Template Component"
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.js:141
+msgid "Please refresh the report and try again."
+msgstr ""
+
+#. Label of the section_break_zrwq (Section Break) field in DocType 'Payment
+#. Settlement Entry'
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:221
+msgid "Posting Details"
+msgstr ""
+
+#. Name of a report
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.json:22
+msgid "Print Item Labels"
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.js:133
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.js:300
+msgid "Print Labels"
 msgstr ""
 
 #. Name of a DocType
@@ -245,19 +352,23 @@ msgstr ""
 msgid "Reference Row Name"
 msgstr ""
 
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:295
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:419
+#: grupo_real_tools/public/js/page/point_of_sale.js:643
+msgid "Remove charge"
+msgstr ""
+
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:300
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:424
 #, python-brace-format
 msgid "Row {0}: Apply To does not belong to this settlement."
 msgstr ""
 
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:397
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:432
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:402
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:437
 #, python-brace-format
 msgid "Row {0}: a valid exchange rate is required."
 msgstr ""
 
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:425
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:430
 #, python-brace-format
 msgid "Row {0}: select Apply To because the settlement has multiple destinations."
 msgstr ""
@@ -268,9 +379,29 @@ msgstr ""
 msgid "SEA"
 msgstr ""
 
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.py:114
+msgid "Select a Pricing Rule that applies to Item Code for the selected company."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:940
+msgid "Select a customer and add an item before saving a draft."
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.py:124
+msgid "Select a submitted Purchase Receipt for the selected company."
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.py:58
+msgid "Select an individual warehouse from the selected company."
+msgstr ""
+
+#: grupo_real_tools/procurement/report/print_item_labels/print_item_labels.py:24
+msgid "Select either a Pricing Rule or a Purchase Receipt."
+msgstr ""
+
 #. Option for the 'Type' (Select) field in DocType 'Payment Settlement Entry
 #. Component'
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:386
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:391
 #: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry_component/payment_settlement_entry_component.json:201
 msgid "Settlement"
 msgstr ""
@@ -293,10 +424,13 @@ msgstr ""
 msgid "Settlement Account Currency"
 msgstr ""
 
-#. Label of the section_break_ltoe (Section Break) field in DocType 'Payment
-#. Settlement Entry'
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:93
+#. Label of the components (Table) field in DocType 'Payment Settlement Entry'
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.json:102
 msgid "Settlement Components"
+msgstr ""
+
+#: grupo_real_tools/ecommerce/api/item.py:136
+msgid "Sort order must be ASC or DESC."
 msgstr ""
 
 #. Label of the source_item_code (Data) field in DocType 'Procurement Item
@@ -313,13 +447,21 @@ msgstr ""
 msgid "Subtotal"
 msgstr ""
 
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:82
+#: grupo_real_tools/public/js/page/point_of_sale.js:88
+msgid "Tasa"
+msgstr ""
+
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:87
 #, python-brace-format
 msgid "The Journal Entry calculates different amounts for {0}. Check the exchange rate and precision."
 msgstr ""
 
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:95
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:100
 msgid "The linked Journal Entry is neither submitted nor cancelled."
+msgstr ""
+
+#: grupo_real_tools/public/js/page/point_of_sale.js:605
+msgid "This invoice has no customer address or shipping address."
 msgstr ""
 
 #. Label of the total_qty (Float) field in DocType 'Procurement'
@@ -342,7 +484,7 @@ msgstr ""
 msgid "Transporter Invoice No"
 msgstr ""
 
-#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:230
+#: grupo_real_tools/payment_settlement/doctype/payment_settlement_entry/payment_settlement_entry.py:235
 #, python-brace-format
 msgid "{0} was already settled in {1}."
 msgstr ""
