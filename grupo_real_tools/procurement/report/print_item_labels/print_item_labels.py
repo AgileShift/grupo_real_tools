@@ -2,7 +2,6 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 from frappe.utils.nestedset import get_descendants_of
-from frappe.www.printview import get_rendered_raw_commands
 
 from grupo_real_tools.ecommerce.catalog import get_catalog_item_price
 
@@ -10,25 +9,25 @@ from grupo_real_tools.ecommerce.catalog import get_catalog_item_price
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
 	columns = [
-		{"fieldname": "item_code", "label": _("Item Code"), "fieldtype": "Link", "options": "Item", "width": 150},
+		{"fieldname": "item_code", "label": _("Item Code"), "fieldtype": "Link", "options": "Item", "width": 170},
 		{"fieldname": "image", "label": _("Image"), "fieldtype": "Data", "width": 135},
-		{"fieldname": "item_name", "label": _("Item Name"), "fieldtype": "Data", "width": 300},
-		{"fieldname": "item_group", "label": _("Item Group"), "fieldtype": "Link", "options": "Item Group", "width": 140},
+		{"fieldname": "item_name", "label": _("Item Name"), "fieldtype": "Data", "width": 320},
+		{"fieldname": "item_group", "label": _("Item Group"), "fieldtype": "Link", "options": "Item Group", "width": 110, "align": "center"},
 		{"fieldname": "qty", "label": _("Qty"), "fieldtype": "Float", "width": 90, "align": "center"},
-		{"fieldname": "price_list_rate", "label": _("Price List Rate"), "fieldtype": "Data", "width": 110, "align": "center"},
-		{"fieldname": "rate", "label": _("Rate"), "fieldtype": "Data", "width": 140, "align": "center"},
+		{"fieldname": "price_list_rate", "label": _("Price List Rate"), "fieldtype": "Data", "align": "center"},
+		{"fieldname": "rate", "label": _("Rate"), "fieldtype": "Data", "width": 70, "align": "center"},
+		{"fieldname": "discount_percentage", "label": _("Discount Percentage"), "fieldtype": "Percent", "width": 150, "align": "center"},
 	]
 	if not filters.company:
-		return columns, [], _("Select a company.")
+		return columns, [], _("Please select a company.")
 	if filters.pricing_rule and filters.purchase_receipt:
 		frappe.throw(_("Select either a Pricing Rule or a Purchase Receipt."))
 	if not (
 		filters.warehouse or filters.item_group or filters.item_code
 		or (filters.item_name or "").strip() or filters.pricing_rule or filters.purchase_receipt
 	):
-		return columns, [], _("Set at least one filter to find items.")
+		return columns, [], _("Please set filters")
 
-	validate_price_list(filters.price_list)
 	return columns, get_rows(filters)
 
 
@@ -37,21 +36,18 @@ def get_rows(filters):
 	if source_items == []:
 		return []
 
-	search = (filters.item_name or "").strip()
 	item_fields = ["name", "item_name", "item_group", "variant_of", "image", "stock_uom"]
-	matches = {}
-	if search:
-		pattern = f"%{search}%"
-		matches = {
-			item.name: item
-			for item in frappe.get_list(
-				"Item",
-				filters={"disabled": 0, "item_name": ["like", pattern]},
-				fields=["name", "has_variants"],
-			)
-		}
+	search_filters = {}
+	if search := (filters.item_name or "").strip():
+		matches = frappe.get_list(
+			"Item", filters={"disabled": 0, "item_name": ["like", f"%{search}%"]}, fields=["name", "has_variants"]
+		)
 		if not matches:
 			return []
+		search_filters = {
+			"name": ["in", [item.name for item in matches if not item.has_variants]],
+			"variant_of": ["in", [item.name for item in matches if item.has_variants]],
+		}
 
 	include_zero_stock = cint(filters.include_zero_stock_items)
 	keep_selected = include_zero_stock and (filters.item_code or source_items is not None)
@@ -64,8 +60,7 @@ def get_rows(filters):
 		if source_items is not None:
 			bin_filters["item_code"] = ["in", source_items]
 		if not keep_selected:
-			operator = ">=" if include_zero_stock else ">"
-			bin_filters["actual_qty"] = [operator, 0]
+			bin_filters["actual_qty"] = [">=" if include_zero_stock else ">", 0]
 		stock = dict(
 			frappe.get_all(
 				"Bin",
@@ -96,12 +91,6 @@ def get_rows(filters):
 		item_filters.append(["name", "in", sorted(skus)])
 	if stock is not None and not keep_selected:
 		item_filters.append(["name", "in", list(stock)])
-	search_filters = {}
-	if search:
-		search_filters = {
-			"name": ["in", [item.name for item in matches.values() if not item.has_variants]],
-			"variant_of": ["in", [item.name for item in matches.values() if item.has_variants]],
-		}
 	items = frappe.get_list(
 		"Item", filters=item_filters, or_filters=search_filters, fields=item_fields,
 		order_by="item_name, name"
@@ -154,11 +143,16 @@ def build_tree(items, templates, stock, *, price_list=None, company=None):
 		group = groups.setdefault(template.name if template else item.name, [])
 		if template and not group:
 			group.append(
-				{"item_code": template.name, "item_name": template.item_name, "indent": 0,
-				 "is_template": True}
+				{"item_code": template.name, "item_name": template.item_name, "indent": 0, "is_template": True}
 			)
 
 		price = get_catalog_item_price(item.name, price_list=price_list, company=company)
+		label_pricing = {
+			"formatted_mrp": price.get("formatted_mrp"),
+			"formatted_price": price.get("formatted_price"),
+			"discount_percent": price.get("discount_percent") or 0,
+			"formatted_discount_percent": price.get("formatted_discount_percent"),
+		}
 		group.append(
 			{
 				"item_code": item.name,
@@ -167,33 +161,12 @@ def build_tree(items, templates, stock, *, price_list=None, company=None):
 				"image": item.image,
 				"qty": stock.get(item.name, 0) if stock is not None else None,
 				"stock_uom": item.stock_uom,
-				"price_list_rate": price.get("formatted_mrp") or price.get("formatted_price"),
-				"rate": price.get("formatted_price") if price.get("discount_percent") else None,
+				"price_list_rate": label_pricing["formatted_mrp"] or label_pricing["formatted_price"],
+				"rate": label_pricing["formatted_price"] if label_pricing["discount_percent"] else None,
+				"discount_percentage": label_pricing["discount_percent"] or None,
+				"label_pricing": label_pricing,
 				"indent": int(bool(template)),
 			}
 		)
 
 	return [row for group in groups.values() for row in group]
-
-
-def validate_price_list(price_list):
-	if price_list and not frappe.db.exists("Price List", {"name": price_list, "enabled": 1, "selling": 1}):
-		frappe.throw(_("Select an enabled selling Price List."))
-
-
-@frappe.whitelist()
-def render_item_label(item_code: str, print_format: str, company: str, price_list: str | None = None):
-	frappe.get_doc("Company", company, check_permission="read")
-	validate_price_list(price_list)
-	if not frappe.db.exists(
-		"Print Format", {"name": print_format, "doc_type": "Item", "raw_printing": 1, "disabled": 0}
-	):
-		frappe.throw(_("Select an enabled raw Print Format for Item."))
-
-	# Expose pricing to the existing label templates during this render only.
-	previous_pricing = frappe.flags.item_label_pricing
-	frappe.flags.item_label_pricing = {"price_list": price_list, "company": company}
-	try:
-		return get_rendered_raw_commands("Item", item_code, print_format)
-	finally:
-		frappe.flags.item_label_pricing = previous_pricing
