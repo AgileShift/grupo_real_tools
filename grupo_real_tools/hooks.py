@@ -95,12 +95,10 @@ doctype_js = {
 # ----------
 
 # add methods and filters to jinja environment
-jinja = {
-	"methods": [
-		"grupo_real_tools.procurement.print_format.item_label_with_price.item_label_with_price.get_erpnext_price",
-	],
-	# "filters": "grupo_real_tools.utils.jinja_filters"
-}
+# jinja = {
+#   "methods": "grupo_real_tools.utils.jinja_methods",
+#   "filters": "grupo_real_tools.utils.jinja_filters"
+# }
 
 # Installation
 # ------------
