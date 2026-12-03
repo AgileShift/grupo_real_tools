@@ -35,6 +35,7 @@ frappe.query_reports["Print Item Labels"] = {
 			fieldname: "include_zero_stock_items",
 			label: __("Include Zero Stock Items"),
 			fieldtype: "Check",
+			default: 0,
 		},
 		{
 			fieldname: "item_code",
@@ -80,6 +81,9 @@ frappe.query_reports["Print Item Labels"] = {
 		return {...options, cellHeight: 190, checkboxColumn: true};
 	},
 	after_datatable_render(datatable) {
+		datatable.rowmanager.checkAll(false);
+		const select_all = datatable.header.querySelector('.dt-cell--col-0 input[type="checkbox"]');
+		if (select_all) select_all.checked = false;
 		set_label_row_heights(datatable);
 
 		datatable.bodyScrollable.addEventListener("change", update_template_selection);
@@ -360,6 +364,7 @@ function show_print_labels_dialog(items, report) {
 	};
 	dialog.get_field("quantity_mode").df.onchange = update_total;
 	dialog.get_field("fixed_qty").df.onchange = update_total;
+	dialog.on_page_show = () => dialog.get_primary_btn().trigger("focus");
 	dialog.show();
 }
 
