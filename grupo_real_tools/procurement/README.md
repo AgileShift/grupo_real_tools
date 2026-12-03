@@ -28,9 +28,9 @@ selling prices so users can select the labels for a batch.
 #### Filters and stock
 
 Select a company and at least one filter for the items or stock to display. **Warehouse** starts with the user
-default when it is an individual warehouse in that company. Combine Warehouse, one or more exact **Item Codes**,
-a partial **Item Name**, and an **Item Group** including its descendants. The Item Code selector accepts templates,
-variants, and standalone items. A selected template includes its variants, and each SKU appears once.
+default when it is an individual warehouse in that company. Combine Warehouse, one exact **Item Code**, a partial
+**Item Name**, and an **Item Group** including its descendants. The Item Code selector accepts templates, variants, and
+standalone items. A selected template includes its variants, and each SKU appears once.
 
 Choose either **Pricing Rule** or **Purchase Receipt**. Selecting one disables the other until the selection is cleared.
 Each can be combined with the other report filters.

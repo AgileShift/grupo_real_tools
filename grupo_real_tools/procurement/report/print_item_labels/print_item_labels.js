@@ -39,9 +39,9 @@ frappe.query_reports["Print Item Labels"] = {
 		{
 			fieldname: "item_code",
 			label: __("Item Code"),
-			fieldtype: "MultiSelectList",
+			fieldtype: "Link",
 			options: "Item",
-			get_data: (text) => frappe.db.get_link_options("Item", text, {disabled: 0}, 20),
+			get_query: () => ({filters: {disabled: 0}}),
 		},
 		{fieldname: "item_name", label: __("Item Name"), fieldtype: "Data"},
 		{fieldname: "item_group", label: __("Item Group"), fieldtype: "Link", options: "Item Group"},
@@ -130,7 +130,8 @@ frappe.query_reports["Print Item Labels"] = {
 			})
 		);
 
-		report.page.add_inner_button(__("Print Labels"), () => {
+		const print_labels = __("Print Labels");
+		report.page.add_inner_button(print_labels, () => {
 			const items = report.datatable ? report.get_checked_items().filter((item) => item?.item_code && !item.is_template) : [];
 
 			if (!items.length) {
@@ -144,6 +145,7 @@ frappe.query_reports["Print Item Labels"] = {
 
 			show_print_labels_dialog(items, report);
 		});
+		report.page.change_inner_button_type(print_labels, null, "primary");
 
 		const company = report.get_filter_value("company");
 		const warehouse = frappe.defaults.get_user_default("Warehouse");
