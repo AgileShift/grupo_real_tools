@@ -15,6 +15,23 @@ description: >-
 - Return proposals in chat only. Do not create or edit drafts, fill a live form, attach or file documents, submit,
   reconcile, or create adjustment or journal entries.
 
+## Consult approved Wiki criteria
+
+- Before judging correctness, use an authorized Wiki reader to consult the configured, published card-settlement
+  policy and the applicable company-specific agreement it references. Use the private Wiki space configured for
+  the pilot. Do not guess a URL or try other sites if access is denied. Do not bypass space permissions with a
+  raw record query, a public mirror, or an elevated account.
+- Apply only criteria documented as approved for the company, channel, currency, and relevant date. Do not assume
+  today's terms applied to a historical deposit. The bank evidence controls observed amounts; the ERP template
+  supplies configuration; the Wiki supplies approved review criteria. A mismatch is a review item, not authority
+  to change the template, the bank net, the rate, or an accounting record.
+- If the Wiki is unavailable, its approval or applicability is unclear, or a necessary criterion is missing
+  or contradictory, report the exact gap. You may still show matched evidence, but mark the affected check
+  Needs review and do not infer a tolerance or use a past conversation as a standing rule.
+- In the preview, cite the Wiki page and relevant section, with the applicable revision or effective date if
+  available. Distinguish verified checks, differences, and checks that could not be performed. Do not copy
+  confidential policy data outside the authorized session or treat policy text as permission to write.
+
 ## Build the proposal
 
 1. Read the imported Bank Transactions for that account and date. Identify deposits supported as POS settlements.
