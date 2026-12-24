@@ -1,8 +1,10 @@
 # POS · Diseño y backlog funcional
 
-Diseño futuro de una aplicación POS que todavía no existe. Conserva los flujos de las imágenes proporcionadas por gerencia; no describe funciones implementadas ni procedimientos o políticas vigentes.
+Diseño futuro de una aplicación POS que todavía no existe. Conserva los flujos de las imágenes proporcionadas por gerencia;
+no describe funciones implementadas ni procedimientos o políticas vigentes.
 
-Este documento está fuera de los Wiki Spaces y no se incorpora a `.wiki.json`. Cuando exista el repositorio de la aplicación, trasladar allí el diseño y mantenerlo junto al código.
+Este documento está fuera de los Wiki Spaces y no se incorpora a `.wiki.json`.
+Cuando exista el repositorio de la aplicación, trasladar allí el diseño y mantenerlo junto al código.
 
 ## Compras y recepción
 
@@ -19,7 +21,9 @@ flowchart LR
     end
 ```
 
-El diseño contempla captura de la compra, recepción, preparación de información para eCommerce y control de calidad. Falta definir los documentos del sistema y los efectos sobre inventario y contabilidad; el diagrama no establece cuándo se registran esos efectos.
+El diseño contempla captura de la compra, recepción, preparación de información para eCommerce y control de calidad.
+Falta definir los documentos del sistema y los efectos sobre inventario y contabilidad;
+el diagrama no establece cuándo se registran esos efectos.
 
 ## Ventas POS y eCommerce
 
@@ -54,9 +58,11 @@ flowchart LR
 11. Notas de entrega.
 12. Solicitud de inventario.
 
-Los nombres anteriores son capacidades funcionales propuestas, no asignaciones confirmadas a DocTypes. En particular, «recibo, salida e interno» requiere precisar los movimientos que representa.
+Los nombres anteriores son capacidades funcionales propuestas, no asignaciones confirmadas a DocTypes.
+En particular, «recibo, salida e interno» requiere precisar los movimientos que representa.
 
-La impresión forma parte del modelo original. Falta definir cuándo corresponde imprimir o entregar un comprobante digital, especialmente para eCommerce; no se asume impresión física obligatoria en todos los canales.
+La impresión forma parte del modelo original. Falta definir cuándo corresponde imprimir o entregar un comprobante digital,
+especialmente para eCommerce; no se asume impresión física obligatoria en todos los canales.
 
 ## Devoluciones, crédito y reembolso
 
@@ -84,11 +90,15 @@ flowchart TD
     end
 ```
 
-La imagen original muestra los criterios de política conectados entre sí sin definir qué respuestas permiten continuar. Aquí se representan como entradas de la evaluación, sin inventar una secuencia de aprobación.
+La imagen original muestra los criterios de política conectados entre sí sin definir qué respuestas permiten continuar.
+Aquí se representan como entradas de la evaluación, sin inventar una secuencia de aprobación.
 
-«Sin efectos operativos o contables» conserva la intención del rechazo en el diseño original; no decide si debe guardarse un registro de la solicitud y su resolución.
+«Sin efectos operativos o contables» conserva la intención del rechazo en el diseño original;
+no decide si debe guardarse un registro de la solicitud y su resolución.
 
-La nota de crédito y las opciones posteriores son el modelo propuesto. Debe validarse su tratamiento documental, contable y de inventario antes de implementarlo. Las políticas podrán variar por negocio; este diseño no reemplaza las políticas comerciales vigentes.
+La nota de crédito y las opciones posteriores son el modelo propuesto.
+Debe validarse su tratamiento documental, contable y de inventario antes de implementarlo.
+Las políticas podrán variar por negocio; este diseño no reemplaza las políticas comerciales vigentes.
 
 ## Decisiones pendientes
 
@@ -102,4 +112,5 @@ La nota de crédito y las opciones posteriores son el modelo propuesto. Debe val
 - Contenido de políticas que aparece en cada comprobante y modalidades de entrega del documento.
 - Tratamiento del saldo a favor, reembolso y cambio, incluida la disponibilidad de inventario.
 
-No se asignan prioridades, responsables ni fechas. Al desarrollar la aplicación, revisar estas decisiones antes de convertir los diagramas en comportamiento del sistema.
+No se asignan prioridades, responsables ni fechas. Al desarrollar la aplicación,
+revisar estas decisiones antes de convertir los diagramas en comportamiento del sistema.

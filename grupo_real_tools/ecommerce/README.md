@@ -1,11 +1,23 @@
 # Ecommerce
 
-This module exposes the read-only ERPNext catalog projection used by the Vue storefront. Product availability comes
-from the default company's warehouse, and prices use the selling price list configured in ERPNext.
+App overview: [Grupo Real Tools](../../README.md).
+Development instructions: [AGENTS.md](AGENTS.md).
 
-## Public API
+## Purpose and scope
 
-Use Frappe API v2 for browser requests:
+This module exposes the read-only ERPNext catalog projection used by the Vue storefront.
+
+## Implemented behavior
+
+Product listings and details determine availability using the default company's `default_warehouse`.
+ERPNext prices the catalog using the configured selling price list.
+
+## Technical documentation
+
+### Public API
+
+Use Frappe API v2 for browser requests. The read-only GET methods are grouped by primary ERPNext resource
+under `grupo_real_tools.ecommerce.api`.
 
 ```text
 GET /api/v2/method/grupo_real_tools.ecommerce.api.item.get_items
@@ -17,8 +29,7 @@ GET /api/v2/method/grupo_real_tools.ecommerce.api.item_attribute.get_item_attrib
 ```
 
 Frappe API v2 returns method results under the `data` response property.
-The files under `api/` define the public surface by primary ERPNext resource. `catalog.py` shares warehouse resolution
-and catalog pricing between Item and Product Bundle.
+`catalog.py` shares warehouse resolution and catalog pricing between Item and Product Bundle.
 
 `get_item_detail` accepts an exact SKU or an Item template code. A template request returns its available variants.
 
@@ -33,6 +44,10 @@ Product detail resolves a variant SKU to its Item template and returns the templ
 The regular listing and detail require positive available stock in the catalog warehouse. A disabled Item is omitted
 and a disabled Item template hides all of its variants.
 
+Template detail includes `images` for the requested Item and each available variant. These lists include only
+public Item attachments under `/files/` with JPG, JPEG, or PNG extensions, ordered by creation. They do not
+publish private files or external URLs. Image paths are local-development data, not the future public media API.
+
 `get_product_bundles` lists active Product Bundles across Item Groups. It returns the enabled parent
 Item's code, name, image and catalog price, plus the included components and the number of complete bundles
 available in the catalog warehouse. Stock uses `actual_qty - reserved_stock`. Non-stock components do not limit
@@ -42,17 +57,19 @@ Bundles with no stock components or with stock components requiring unit convers
 
 `get_product_bundle` looks up the exact parent Item code under the same publication, pricing and stock rules.
 Each component also includes its main Item image when it is a public `/files/` path or an Imgur HTTPS URL.
-Missing or unsupported component images are null. Each component also returns its Item template code as `variant_of` when applicable. The detail includes each component's effective selling list rate
-as `unit_price`, or null when unavailable, and `has_product_page` for enabled, sellable stock components. Missing, unpublished or unavailable bundles return HTTP 404.
-
-Only functions under `ecommerce/api` are whitelisted.
-
-## Verification
-
-Run the Ecommerce tests through the repository's Frappe/Bench environment. Syntax checks alone do not verify stock,
-pricing, category descendants or response contracts against ERPNext.
+Missing or unsupported component images are null. Each component also returns its Item template code as `variant_of`
+when applicable. The detail includes each component's effective selling list rate
+as `unit_price`, or null when unavailable, and `has_product_page` for enabled, sellable stock components.
+Missing, unpublished or unavailable bundles return HTTP 404.
 
 A standalone bundle detail returns its SKU fields directly. A family detail returns `variant_of`,
 `template_item_name`, `selected_item_code`, and `variants`. The requested SKU is included once in
 `variants`, along with the other available variants. Each row includes its own price, stock, image, attributes,
 and enriched components. Deploy this contract with the matching storefront version.
+
+Only functions under `ecommerce/api` are whitelisted.
+
+### Verification
+
+Run the Ecommerce tests through the repository's Frappe/Bench environment. Syntax checks alone do not verify stock,
+pricing, category descendants or response contracts against ERPNext.

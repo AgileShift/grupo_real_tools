@@ -363,7 +363,8 @@ Each row transfers:
 - debit and credit in account currency;
 - `User Remark`.
 
-Before submitting the journal entry, the module compares the base amounts recalculated by ERPNext with those in the Settlement.
+Before submitting the journal entry, the module compares the base amounts recalculated
+by ERPNext with those in the Settlement.
 If ERPNext produces a different amount because of rate or precision, the process stops.
 
 The `Bank Account` follows this path:

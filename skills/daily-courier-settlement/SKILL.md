@@ -21,7 +21,8 @@ Before enabling this workflow in Flow, recheck the installed release's discovery
 - reading, editing, recalculating, and verifying the authorized workbook while preserving other days.
 
 Verify the workflow with controlled evidence and a workbook copy before operational use in that runtime.
-If a required capability is unavailable, stop and report it; do not claim a completed settlement or substitute ERPNext documents.
+If a required capability is unavailable, stop and report it;
+do not claim a completed settlement or substitute ERPNext documents.
 The existing computer-control workflow remains applicable in hosts that provide its approved tools.
 If the host cannot maintain this skill's canonical source, report proposed improvements to its maintainer instead of
 silently updating another copy or a site record.
@@ -102,7 +103,8 @@ silently updating another copy or a site record.
 - Inspect existing rows for the target day before editing. Add only new transactions or confirmed corrections.
   Re-running must not duplicate the day. Do not overwrite manual work or modify other operating dates.
 - The previously accepted layout includes date, destination/order, cost C$, receives C$, receives USD, business,
-  change/notes, payment/receipt description and evidence. Adapt to the actual workbook instead of imposing new tabs or columns.
+  change/notes, payment/receipt description and evidence.
+  Adapt to the actual workbook instead of imposing new tabs or columns.
 - Use simple payment descriptions supported by evidence, such as **CL PAGÓ BAC · REF … · C$… · DD/MM/YYYY** or
   **RECIBIMOS BAC JEANS · REF … · USD … · DD/MM/YYYY**. Identify duplicate refunds separately. Keep references as text.
 - Preserve sufficient traceability in existing fields: message date/time, sender/file, bank reference and related order.

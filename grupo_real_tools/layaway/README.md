@@ -356,6 +356,7 @@ The following decisions remain open and do not authorize implementation:
 - define whether a linked Payment Terms Template is enforceable or informational for Layaway;
 - define cross-UOM behavior for quantity limits;
 - approve the completion sequence between Delivery Note and Sales Invoice;
-- obtain accounting approval for the forfeiture document, accounts, cancellation sequence, and treatment of received advances;
+- obtain accounting approval for the forfeiture document, accounts, cancellation sequence,
+  and treatment of received advances;
 - decide whether the non-destructive transition to `Expired` is automatic or manual;
 - define Plan availability controls such as default selection and effective dates if operationally required.
