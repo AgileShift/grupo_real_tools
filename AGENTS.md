@@ -1,21 +1,19 @@
 # Agent Instructions — Grupo Real Tools
 
-Maintenance reference: [Documentation normalization skill](../../frappe-app-standards/skills/frappe-app-docs-normalize/SKILL.md).
 Technical app name: `grupo_real_tools`.
 
 These instructions apply throughout this repository. Module guides add specific instructions.
 If they conflict with the root rules, ask the owner before proceeding.
 
-<!-- BEGIN SHARED RULES: maintained from agents-templates.md -->
-## General rules — shared across apps
+<!-- BEGIN SHARED RULES -->
+## General rules
 
 ### Working agreement
 
 - Read the root README, root AGENTS, and applicable module guides before proposing or making changes.
   Read CONTRIBUTING.md, when present, before preparing a commit or pull request.
 - Before working inside a module, locate and read its applicable local instructions.
-  When creating or reorganizing documentation, consult the normalization skill linked by the root AGENTS.
-  Keep template schemas in its references and do not repeat parent rules in module guides.
+  Follow the repository's documentation conventions and avoid repeating parent rules in module guides.
 - Use available `frappe-app-dev` references for Frappe implementation and `frappe-code-review` for code reviews.
   External skills do not override repository/module rules or explicit owner decisions.
   Apply only compatible guidance within the authorized scope. Report conflicts and retain the applicable local rule.
@@ -25,11 +23,11 @@ If they conflict with the root rules, ask the owner before proceeding.
   Honor authorization already given; do not request it again for the same work.
 - Work in small, reviewable increments and follow the authorized phase literally.
   Completing a phase does not authorize the next one.
-- Treat documentation normalization as an explicit task with one declared scope: entire app, root only,
+- Treat documentation restructuring as an explicit task with one declared scope: entire app, root only,
   named module(s) only, or root plus named module(s).
   Entire app includes only root and existing meaningful module README.md and AGENTS.md files.
   Do not infer module inclusion from a root-only request.
-  Include other technical docs explicitly in normalization scope before editing them.
+  Include other technical documents explicitly in the approved scope before editing them.
   Reading linked references does not authorize editing them.
 - Do not expand a focused task into a broader refactor, migration, or automation.
 - Preserve unrelated worktree changes. Never discard, overwrite, or include them.
@@ -154,7 +152,7 @@ If they conflict with the root rules, ask the owner before proceeding.
 - Approval must cover the particular hook or override.
   A general feature request does not implicitly approve that mechanism.
 - Explain the trigger, affected behavior, scope, and why existing supported mechanisms are insufficient.
-  Preserve existing hooks during documentation normalization.
+  Preserve existing hooks during documentation-only changes.
 
 ### Data and transaction safety
 
@@ -218,3 +216,4 @@ Preserve the distinction between implemented functionality, module intent, and f
 - **Payment Settlement:** read [AGENTS.md](grupo_real_tools/payment_settlement/AGENTS.md) and its
   [README.md](grupo_real_tools/payment_settlement/README.md).
 - **Procurement:** read [README.md](grupo_real_tools/procurement/README.md) and [AGENTS.md](grupo_real_tools/procurement/AGENTS.md).
+- **Ecommerce:** read [AGENTS.md](grupo_real_tools/ecommerce/AGENTS.md) and its [README.md](grupo_real_tools/ecommerce/README.md).
